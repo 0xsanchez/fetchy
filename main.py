@@ -4,7 +4,8 @@ import getpass
 import platform
 from utils import bytesToGib, get_ascii
 
-root_disk = psutil.disk_usage('/')
+
+disks = psutil.disk_partitions()
 memory = psutil.virtual_memory()
 
 username = getpass.getuser()
@@ -17,14 +18,21 @@ kernel_vers = platform.release()
 arch = platform.machine()
 
 
-info_lines = (
+info_lines = [
     f'{username}@{hostame}',
     f'{"-" * (len(username) + len(hostame) + 1)}',
     f'OS: {os} {arch}',
     f'Kernel: {kernel_name} {kernel_vers}',
     f'Memory: {bytesToGib(memory.used)} GiB / {bytesToGib(memory.total)} GiB ({memory.percent:.0f}%)',
-    f'Disk (/): {bytesToGib(root_disk.used)} GiB / {bytesToGib(root_disk.total)} GiB ({root_disk.percent:.0f}%)',
-)
+]
+
+for disk in disks:
+    mp = disk.mountpoint
+    usage = psutil.disk_usage(mp)
+    info_lines.append(
+        f'Disk ({mp}): {bytesToGib(usage.used)} GiB / {bytesToGib(usage.total)} GiB ({usage.percent:.0f}%) - {disk.fstype}'
+    )
+
 logo = get_ascii(os_id)
 logo_lines = logo.splitlines()
 logo_width = max(len(line) for line in logo_lines)
